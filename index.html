@@ -4349,6 +4349,20 @@ window.VANSAWALI_DATA = [
           null,
           `Automatic backup before ${reason} (${stamp})`
         );
+        // Photo सुरक्षा: payload मा photo खाली छ तर cloud मा छ भने preserve गर्ने
+        // (पुरानो tab बाट edit गर्दा photo हराउने समस्या रोक्न)
+        if (!window._photoCleared) {
+          try {
+            const raw = decodeURIComponent(escape(atob(String(cur.content || '').replace(/\s/g, ''))));
+            const cloudObj = JSON.parse(raw);
+            const cloudById = {};
+            (cloudObj.members || []).forEach(x => { cloudById[x.ID] = x; });
+            members.forEach(m => {
+              const c = cloudById[m.ID];
+              if (c && c.photoUrl && !m.photoUrl) m.photoUrl = c.photoUrl;
+            });
+          } catch (e) { /* cloud parse fail भए ignore */ }
+        }
         // २) Main data update
         cloudVersion = (cloudVersion || 1) + 1;
         const payload = {
@@ -4794,6 +4808,7 @@ window.VANSAWALI_DATA = [
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           pendingPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+          window._photoCleared = false;
           updatePhotoPreview(pendingPhotoData);
         };
         img.onerror = () => {
@@ -4806,6 +4821,7 @@ window.VANSAWALI_DATA = [
     }
 
     function clearFormPhoto() {
+      window._photoCleared = true;
       pendingPhotoData = '';
       document.getElementById('fPhotoInput').value = '';
       updatePhotoPreview('');
@@ -4874,6 +4890,7 @@ window.VANSAWALI_DATA = [
       document.getElementById('fBirth').value = m['जन्म वर्ष'] || '';
       document.getElementById('fAddress').value = m['ठेगाना'] || '';
       document.getElementById('fNote').value = m['कैफियत'] || '';
+      window._photoCleared = false;
       pendingPhotoData = m.photoUrl || '';
       document.getElementById('fPhotoInput').value = '';
       updatePhotoPreview(pendingPhotoData, (m['पूरा नाम'] || '📷').charAt(0));
