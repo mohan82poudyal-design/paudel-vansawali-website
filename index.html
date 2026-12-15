@@ -4366,7 +4366,7 @@ window.VANSAWALI_DATA = [
         showToast(lang === 'ne' ? 'Save भयो! Backup सहित सबैलाई देखिनेछ।' : 'Saved with backup — visible to everyone!');
         return true;
       } catch (e) {
-        showToast((lang === 'ne' ? 'Save fail: ' : 'Save failed: ') + e.message);
+        showToast((lang === 'ne' ? 'Save fail: ' : 'Save failed: ') + e.message, 12000);
         return false;
       } finally {
         committing = false;
@@ -5275,11 +5275,12 @@ window.VANSAWALI_DATA = [
       document.getElementById(id).classList.remove('open');
     }
 
-    function showToast(msg) {
+    function showToast(msg, ms) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 2400);
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms || 3500);
     }
 
     // Init
