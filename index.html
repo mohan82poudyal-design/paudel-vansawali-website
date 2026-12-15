@@ -4366,7 +4366,13 @@ window.VANSAWALI_DATA = [
         showToast(lang === 'ne' ? 'Save भयो! Backup सहित सबैलाई देखिनेछ।' : 'Saved with backup — visible to everyone!');
         return true;
       } catch (e) {
-        showToast((lang === 'ne' ? 'Save fail: ' : 'Save failed: ') + e.message, 12000);
+        let msg = e.message;
+        if (msg.includes('(403)')) {
+          msg = lang === 'ne'
+            ? 'Token लाई write permission छैन। नयाँ token बनाउनुहोस्: Contents = Read and write, repo = vansawali.'
+            : 'Token lacks write permission. Create a new token with Contents: Read and write on repo vansawali.';
+        }
+        showToast((lang === 'ne' ? 'Save fail: ' : 'Save failed: ') + msg, 12000);
         return false;
       } finally {
         committing = false;
