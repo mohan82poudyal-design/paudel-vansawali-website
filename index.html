@@ -945,6 +945,14 @@
       .modal-sheet { border-radius: 22px; max-width: 660px; max-height: 88%; }
     }
 
+    /* Admin-only controls: bina admin login ke hidden */
+    .admin-only { display: none !important; }
+    body.admin .admin-only { display: block !important; }
+    body.admin .btn-row.admin-only { display: flex !important; }
+    .fab { display: none; }
+    body.admin .fab { display: flex; }
+    #adminBtn.admin-on { background: #16A34A; }
+
     /* Bade screens par members grid */
     @media (min-width: 900px) {
       #membersList { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
@@ -986,6 +994,7 @@
         </div>
       </div>
       <div class="app-bar-actions">
+        <button class="icon-btn" id="adminBtn" title="Admin Login" onclick="toggleAdminPanel()">🔒</button>
         <button class="lang-pill" id="langToggle" onclick="toggleLang()">EN / ने</button>
         <button class="icon-btn" title="Export CSV" onclick="exportCSV()">📥</button>
       </div>
@@ -1081,13 +1090,13 @@
           <button class="btn btn-primary" style="width:100%;" onclick="exportCSV()" id="uiBtnExport">Google Sheets CSV डाउनलोड गर्नुहोस्</button>
         </div>
 
-        <div class="backup-card">
+        <div class="backup-card admin-only">
           <h3 id="uiAddCardTitle">➕ नयाँ सदस्य थप्नुहोस्</h3>
           <p id="uiAddCardDesc">परिवारमा नयाँ जन्म वा छुटेका सदस्यको विवरण तुरुन्तै थप्नुहोस्। ID र पुस्ता नं आफैं बन्नेछ।</p>
           <button class="btn btn-secondary" style="width:100%;" onclick="openAddModal()" id="uiBtnAddNew">+ नयाँ सदस्य थप्नुहोस्</button>
         </div>
 
-        <div class="backup-card">
+        <div class="backup-card admin-only">
           <h3 id="uiImportTitle">⬇️ CSV Import (Excel बाट)</h3>
           <p id="uiImportDesc">Excel मा सम्पादन गरेर Save As → CSV (UTF-8) गरेको file import गर्नुहोस्। Preview मा जाँच गरेर Confirm गर्नुहोस्। Import गर्दा हालको data बदलिन सक्छ — पहिले Export गरेर backup राख्नुहोस्।</p>
           <label class="tb-btn" style="display:inline-block;">
@@ -1098,6 +1107,22 @@
         </div>
 
         <div class="backup-card">
+          <h3>➕ नयाँ सदस्य थप्नुहोस् — Approval Request</h3>
+          <p>Family member add गर्नु छ भने विवरण भरेर submission file बनाउनुहोस् र Super Admin लाई पठाउनुहोस्। Admin ले check गरेर approve गरेपछि मात्र data मुख्य database मा जोडिनेछ।<br/><span style="opacity:.85">Fill the form and create a submission file, then send it to the Super Admin (WhatsApp/email). It joins the main database only after approval.</span></p>
+          <button class="btn btn-secondary" style="width:100%;" onclick="openAddModal('M-141', true)">+ Add Member (Approval Request)</button>
+        </div>
+
+        <div class="backup-card admin-only">
+          <h3>✅ Pending Submissions (Admin Approval)</h3>
+          <p>Submission JSON file छान्नुहोस्, विवरण check गर्नुहोस्, अनि Approve गर्नुहोस्। Approve गर्दा पहिले automatic backup बन्छ, त्यसपछि data मुख्य database मा जोडिन्छ।</p>
+          <label class="tb-btn" style="display:inline-block;">
+            📁 Submission file छान्नुहोस्…
+            <input type="file" id="submissionFileInput" accept=".json,application/json" style="display:none;" onchange="handleSubmissionFile(event)" />
+          </label>
+          <div id="approvalPreview" style="display:none; margin-top:12px;"></div>
+        </div>
+
+        <div class="backup-card admin-only">
           <h3 id="uiResetTitle">🔄 डेटा रिसेट</h3>
           <p id="uiResetDesc">Mockup टेस्टिङ गर्दा गरिएका परिवर्तनहरू हटाएर सुरुको १८२ सदस्यमा फर्किनुहोस्।</p>
           <button class="btn btn-secondary" style="width:100%;" onclick="resetMockupData()" id="uiBtnReset">मूल डेटा (182) मा फर्काउनुहोस्</button>
@@ -1129,6 +1154,28 @@
     </nav>
     </div><!-- /.main-col -->
 
+    <!-- Admin Login Modal -->
+    <div class="modal-backdrop" id="adminModal" onclick="if(event.target===this) closeModal('adminModal')">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <h3 style="margin-bottom:8px;">🔒 Admin Login (Super Admin)</h3>
+        <p style="font-size:12px;color:var(--text-muted);line-height:1.55;margin-bottom:12px;">
+          यो token GitHub बाट बनाएको Fine-grained Personal Access Token हो — जसमा यो repo
+          (<strong>mopa82/vansawali</strong>) को <strong>Contents: Read/Write</strong> मात्र permission हुन्छ।
+          Token तपाइँको browser session मा मात्र रहन्छ; यो कसैसँग share नगर्नुहोस्।
+        </p>
+        <div class="form-group">
+          <label>GitHub Token</label>
+          <input type="password" id="adminTokenInput" placeholder="github_pat_…" autocomplete="off" />
+        </div>
+        <div id="adminError" style="display:none;color:#B91C1C;font-size:12px;margin-bottom:10px;"></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="closeModal('adminModal')">रद्द गर्नुहोस्</button>
+          <button class="btn btn-primary" id="adminLoginBtn" onclick="loginAdmin()">Login गर्नुहोस्</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Detail Modal -->
     <div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
       <div class="modal-sheet" id="detailContent"></div>
@@ -1155,7 +1202,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div id="idGenGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-group">
             <label id="lblFMemberId">सदस्य ID (Member ID)*</label>
             <input type="text" id="fMemberId" placeholder="M-183" />
@@ -1207,6 +1254,19 @@
         <div class="form-group">
           <label id="lblFNote">कैफियत (Notes)</label>
           <input type="text" id="fNote" placeholder="थप जानकारी" />
+        </div>
+        <div id="requesterFields" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group">
+              <label>तपाईंको नाम (Your Name)*</label>
+              <input type="text" id="subRequesterName" placeholder="नाम" />
+            </div>
+            <div class="form-group">
+              <label>तपाईंको Email*</label>
+              <input type="email" id="subRequesterEmail" placeholder="you@example.com" />
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">यो विवरण Super Admin लाई पठाउने submission file मा जान्छ। Admin ले approve गरेपछि मात्र data मुख्य database मा जोडिनेछ।</p>
         </div>
         <div class="btn-row">
           <button class="btn btn-secondary" onclick="closeModal('formModal')" id="btnCancelForm">रद्द गर्नुहोस्</button>
@@ -4136,23 +4196,181 @@ window.VANSAWALI_DATA = [
 </script>
   <script>
     const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.VANSAWALI_DATA || []));
-    let members = loadStoredMembers();
+    const EMBEDDED_MEMBERS = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+    let members = JSON.parse(JSON.stringify(EMBEDDED_MEMBERS));
+    let cloudVersion = 1;
     let lang = 'ne';
     try { lang = localStorage.getItem('paudel_lang') || 'ne'; } catch (e) {}
 
-    function loadStoredMembers() {
+    // Main (single) database = data.json (GitHub repo). Purane browser-local edits ignore हुन्छन्।
+    async function initCloudData() {
+      try { localStorage.removeItem('paudel_members_v1'); } catch (e) {}
       try {
-        const raw = localStorage.getItem('paudel_members_v1');
-        if (raw) {
-          const arr = JSON.parse(raw);
-          if (Array.isArray(arr) && arr.length) return arr;
+        const res = await fetch('data.json', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.members) && data.members.length) {
+            members = data.members;
+            cloudVersion = data.version || 1;
+          }
         }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(ORIGINAL_DATA));
+      } catch (e) { /* offline/file:// — embedded fallback chal्छ */ }
     }
 
-    function saveMembers() {
-      try { localStorage.setItem('paudel_members_v1', JSON.stringify(members)); } catch (e) {}
+    function isAdmin() {
+      try { return sessionStorage.getItem('paudel_admin_ok') === '1'; } catch (e) { return false; }
+    }
+
+    function applyAdminMode() {
+      document.body.classList.toggle('admin', isAdmin());
+      const btn = document.getElementById('adminBtn');
+      if (btn) {
+        btn.textContent = isAdmin() ? '🔓' : '🔒';
+        btn.classList.toggle('admin-on', isAdmin());
+        btn.title = isAdmin() ? 'Admin Logout' : 'Admin Login';
+      }
+    }
+
+    function toggleAdminPanel() {
+      if (isAdmin()) {
+        if (!confirm(lang === 'ne' ? 'Admin logout गर्ने?' : 'Logout from admin?')) return;
+        try {
+          sessionStorage.removeItem('paudel_gh_token');
+          sessionStorage.removeItem('paudel_admin_ok');
+        } catch (e) {}
+        applyAdminMode();
+        showToast(lang === 'ne' ? 'Admin logout भयो' : 'Admin logged out');
+        return;
+      }
+      const err = document.getElementById('adminError');
+      if (err) err.style.display = 'none';
+      document.getElementById('adminModal').classList.add('open');
+      setTimeout(() => document.getElementById('adminTokenInput')?.focus(), 100);
+    }
+
+    async function validateToken(token) {
+      const r = await fetch('https://api.github.com/repos/mopa82/vansawali', {
+        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }
+      });
+      if (!r.ok) return false;
+      const repo = await r.json();
+      return !!(repo.permissions && repo.permissions.push);
+    }
+
+    async function loginAdmin() {
+      const input = document.getElementById('adminTokenInput');
+      const err = document.getElementById('adminError');
+      const btn = document.getElementById('adminLoginBtn');
+      const token = (input.value || '').trim();
+      if (!token) { err.textContent = 'Token हाल्नुहोस्'; err.style.display = 'block'; return; }
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = lang === 'ne' ? 'जाँच हुँदैछ…' : 'Checking…';
+      try {
+        const ok = await validateToken(token);
+        if (!ok) throw new Error(lang === 'ne'
+          ? 'यो token ले repo मा write गर्न सक्दैन। Contents: Read/Write भएको Fine-grained token प्रयोग गर्नुहोस्।'
+          : 'This token cannot write to the repo. Use a fine-grained token with Contents: Read/Write.');
+        sessionStorage.setItem('paudel_gh_token', token);
+        sessionStorage.setItem('paudel_admin_ok', '1');
+        input.value = '';
+        applyAdminMode();
+        closeModal('adminModal');
+        showToast(lang === 'ne' ? 'Admin login भयो — अब edit गर्न सक्नुहुन्छ' : 'Admin logged in — you can edit now');
+      } catch (e) {
+        err.textContent = e.message;
+        err.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    async function validateAdminSession() {
+      let token = null;
+      try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+      if (!token) { applyAdminMode(); return; }
+      try {
+        if (await validateToken(token)) { applyAdminMode(); return; }
+      } catch (e) {}
+      try {
+        sessionStorage.removeItem('paudel_gh_token');
+        sessionStorage.removeItem('paudel_admin_ok');
+      } catch (e) {}
+      applyAdminMode();
+    }
+
+    function b64utf8(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
+
+    let committing = false;
+    // Admin save = पहिले automatic backup, त्यसपछि नयाँ data.json commit (GitHub API)
+    async function saveMembers(reason) {
+      reason = reason || 'update family data';
+      if (committing) { showToast(lang === 'ne' ? 'Save हुँदैछ…' : 'Saving…'); return false; }
+      let token = null;
+      try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+      if (!token || !isAdmin()) {
+        showToast(lang === 'ne' ? 'Admin login गर्नुहोस्' : 'Please admin login first');
+        return false;
+      }
+      committing = true;
+      showToast(lang === 'ne' ? 'Backup + Save हुँदैछ…' : 'Backing up & saving…');
+      const repo = 'mopa82/vansawali';
+      const headers = {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      const putFile = async (path, base64Content, sha, message) => {
+        const body = { message, content: base64Content, branch: 'main' };
+        if (sha) body.sha = sha;
+        const r = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+          method: 'PUT', headers, body: JSON.stringify(body)
+        });
+        if (!r.ok) {
+          const t = await r.text();
+          throw new Error(`GitHub save fail (${r.status}) ${t.slice(0, 140)}`);
+        }
+        return r.json();
+      };
+      try {
+        const curRes = await fetch(`https://api.github.com/repos/${repo}/contents/data.json`, { headers });
+        if (!curRes.ok) throw new Error('data.json पाइएन (' + curRes.status + ')');
+        const cur = await curRes.json();
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        // १) Automatic backup (previous cloud data)
+        await putFile(
+          `backups/data-${stamp}.json`,
+          String(cur.content || '').replace(/\s/g, ''),
+          null,
+          `Automatic backup before ${reason} (${stamp})`
+        );
+        // २) Main data update
+        cloudVersion = (cloudVersion || 1) + 1;
+        const payload = {
+          version: cloudVersion,
+          updatedAt: new Date().toISOString(),
+          updatedBy: 'super-admin (website)',
+          members
+        };
+        await putFile(
+          'data.json',
+          b64utf8(JSON.stringify(payload, null, 2)),
+          cur.sha,
+          `Update family data: ${reason} (v${cloudVersion})`
+        );
+        showToast(lang === 'ne' ? 'Save भयो! Backup सहित सबैलाई देखिनेछ।' : 'Saved with backup — visible to everyone!');
+        return true;
+      } catch (e) {
+        showToast((lang === 'ne' ? 'Save fail: ' : 'Save failed: ') + e.message);
+        return false;
+      } finally {
+        committing = false;
+      }
     }
     let currentFilter = 'all';
     let treeZoom = 1;
@@ -4525,7 +4743,7 @@ window.VANSAWALI_DATA = [
           <div class="lineage-chips">${childrenHtml}</div>
         </div>
 
-        <div class="btn-row">
+        <div class="btn-row admin-only">
           <button class="btn btn-secondary" onclick="openEditModal('${m.ID}')">✏️ ${lang==='ne'?'सच्याउनुहोस्':'Edit'}</button>
           <button class="btn btn-primary" onclick="openAddModal('${m.ID}')">➕ ${lang==='ne'?'सन्तान थप्नुहोस्':'Add Child'}</button>
         </div>
@@ -4541,6 +4759,7 @@ window.VANSAWALI_DATA = [
     }
 
     let pendingPhotoData = '';
+    let submissionMode = false;
 
     function updatePhotoPreview(dataUrl, fallbackChar = '📷') {
       const box = document.getElementById('fPhotoPreview');
@@ -4604,9 +4823,16 @@ window.VANSAWALI_DATA = [
       document.getElementById('fGeneration').value = `पुस्ता ${numToNepali(genNum)}`;
     }
 
-    function openAddModal(parentId = 'M-141') {
+    function openAddModal(parentId = 'M-141', submitMode = false) {
       closeModal('detailModal');
-      document.getElementById('formTitle').textContent = lang === 'ne' ? 'नयाँ सदस्य थप्नुहोस्' : 'Add New Member';
+      submissionMode = !!submitMode;
+      document.getElementById('formTitle').textContent = submissionMode
+        ? (lang === 'ne' ? 'नयाँ सदस्य — Approval को लागि पठाउनुहोस्' : 'Add Member — Submit for Approval')
+        : (lang === 'ne' ? 'नयाँ सदस्य थप्नुहोस्' : 'Add New Member');
+      const gridEl = document.getElementById('idGenGrid');
+      if (gridEl) gridEl.style.display = submissionMode ? 'none' : 'grid';
+      const reqEl = document.getElementById('requesterFields');
+      if (reqEl) reqEl.style.display = submissionMode ? 'block' : 'none';
       document.getElementById('editId').value = '';
       document.getElementById('fMemberId').value = generateNextMemberId();
       document.getElementById('fName').value = '';
@@ -4624,6 +4850,11 @@ window.VANSAWALI_DATA = [
 
     function openEditModal(id) {
       closeModal('detailModal');
+      submissionMode = false;
+      const gridEl = document.getElementById('idGenGrid');
+      if (gridEl) gridEl.style.display = 'grid';
+      const reqEl = document.getElementById('requesterFields');
+      if (reqEl) reqEl.style.display = 'none';
       const m = members.find(x => x.ID === id);
       if (!m) return;
       document.getElementById('formTitle').textContent = `${lang==='ne'?'विवरण सच्याउनुहोस्':'Edit Member'} (${m.ID})`;
@@ -4644,7 +4875,51 @@ window.VANSAWALI_DATA = [
       document.getElementById('formModal').classList.add('open');
     }
 
-    function saveMember() {
+    function submitForApproval(name, parent, genLabel) {
+      const reqName = (document.getElementById('subRequesterName')?.value || '').trim();
+      const reqEmail = (document.getElementById('subRequesterEmail')?.value || '').trim();
+      if (!reqName) { showToast(lang === 'ne' ? 'तपाईंको नाम लेख्नुहोस्' : 'Please enter your name'); return; }
+      if (!reqEmail || !reqEmail.includes('@')) { showToast(lang === 'ne' ? 'सही email लेख्नुहोस्' : 'Please enter a valid email'); return; }
+      const submission = {
+        type: 'paudel_submission',
+        version: 1,
+        mode: 'add',
+        tempId: 'NEW-' + Date.now().toString(36).toUpperCase(),
+        submittedAt: new Date().toISOString(),
+        source: 'website',
+        requesterName: reqName,
+        requesterEmail: reqEmail,
+        member: {
+          'सदस्य आईडी': '', 'ID': '',
+          'पुस्ता नं': genLabel,
+          'पूरा नाम': name,
+          'Parent ID': parent ? parent.ID : '',
+          'बुबा/आमाको नाम': parent ? parent['पूरा नाम'] : '',
+          'लिङ्ग': document.getElementById('fGender').value,
+          'जीवनसाथीको नाम': document.getElementById('fSpouse').value.trim(),
+          'जन्म वर्ष': document.getElementById('fBirth').value.trim(),
+          'अवस्था': document.getElementById('fStatus').value,
+          'ठेगाना': document.getElementById('fAddress').value.trim(),
+          'कैफियत': document.getElementById('fNote').value.trim(),
+          'Chart Node': '', 'Chart Parent': '',
+          'photoUrl': pendingPhotoData || ''
+        }
+      };
+      const blob = new Blob([JSON.stringify(submission, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Paudel_Submission_${submission.tempId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      closeModal('formModal');
+      submissionMode = false;
+      showToast(lang === 'ne'
+        ? 'Submission file download भयो — Super Admin लाई पठाउनुहोस्। Approve भएपछि data जोडिनेछ।'
+        : 'Submission file downloaded — please send it to the Super Admin. Data joins after approval.');
+    }
+
+    async function saveMember() {
       const name = document.getElementById('fName').value.trim();
       const customId = document.getElementById('fMemberId').value.trim();
       const customGen = document.getElementById('fGeneration').value.trim();
@@ -4662,6 +4937,8 @@ window.VANSAWALI_DATA = [
       const parent = members.find(m => m.ID === parentId);
       const genNum = parent ? nepaliToNum(parent['पुस्ता नं']) + 1 : 1;
       const genLabel = customGen || `पुस्ता ${numToNepali(genNum)}`;
+
+      if (submissionMode) { submitForApproval(name, parent, genLabel); return; }
 
       if (editId) {
         const m = members.find(x => x.ID === editId);
@@ -4709,7 +4986,8 @@ window.VANSAWALI_DATA = [
         showToast(lang==='ne'?`नयाँ सदस्य ${customId} थपियो!`:`Added ${customId}!`);
       }
 
-      saveMembers();
+      const savedOk = await saveMembers(editId ? 'edit member' : 'add member');
+      if (!savedOk) return;
       closeModal('formModal');
       renderDashboard();
       renderMembers();
@@ -4827,10 +5105,11 @@ window.VANSAWALI_DATA = [
       reader.readAsText(file, 'UTF-8');
     }
 
-    function confirmImport() {
+    async function confirmImport() {
       if (!pendingImport || !pendingImport.members.length) return;
       members = pendingImport.members;
-      saveMembers();
+      const ok = await saveMembers('csv import');
+      if (!ok) return;
       cancelImport();
       renderDashboard();
       renderMembers();
@@ -4842,6 +5121,112 @@ window.VANSAWALI_DATA = [
       pendingImport = null;
       const box = document.getElementById('importPreview');
       if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+    }
+
+    let pendingSubmission = null;
+
+    function handleSubmissionFile(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(String(e.target.result || ''));
+          const mem = data.member || data;
+          const name = mem['पूरा नाम'] || mem.name || '';
+          if (!name) { showToast(lang === 'ne' ? 'Submission मा नाम छैन' : 'Submission has no name'); return; }
+          pendingSubmission = {
+            mode: data.mode === 'edit' ? 'edit' : 'add',
+            targetId: data.targetId || '',
+            tempId: data.tempId || '',
+            source: data.source || 'file',
+            requesterName: data.requesterName || '',
+            requesterEmail: data.requesterEmail || '',
+            submittedAt: data.submittedAt || '',
+            member: mem
+          };
+          const box = document.getElementById('approvalPreview');
+          box.style.display = 'block';
+          box.innerHTML = `
+            <div style="background:#FDF6E0; border:1px solid #ECD9A0; border-radius:12px; padding:12px;">
+              <strong>${lang === 'ne' ? 'Pending Submission' : 'Pending Submission'}</strong>
+              <div style="font-size:12.5px; margin-top:6px; line-height:1.6;">
+                ${lang === 'ne' ? 'पठाउने' : 'From'}: <b>${pendingSubmission.requesterName || '—'}</b> (${pendingSubmission.requesterEmail || '—'})<br/>
+                ${lang === 'ne' ? 'स्रोत' : 'Source'}: ${pendingSubmission.source} • ${pendingSubmission.tempId}<br/>
+                ${lang === 'ne' ? 'प्रकार' : 'Type'}: ${pendingSubmission.mode === 'edit' ? 'Edit ' + pendingSubmission.targetId : 'New member'}<br/>
+                ${lang === 'ne' ? 'नाम' : 'Name'}: <b>${name}</b> • ${mem['लिङ्ग'] || mem.gender || ''} • ${mem['अवस्था'] || mem.status || ''}<br/>
+                ${lang === 'ne' ? 'बुबा/आमा' : 'Parent'}: ${mem['बुबा/आमाको नाम'] || mem.parentName || '—'} (${mem['Parent ID'] || mem.parentId || 'Root'})<br/>
+                ${lang === 'ne' ? 'जीवनसाथी' : 'Spouse'}: ${mem['जीवनसाथीको नाम'] || mem.spouse || '—'} • ${lang === 'ne' ? 'जन्म वर्ष' : 'Birth'}: ${mem['जन्म वर्ष'] || mem.birthYear || '—'}
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" onclick="rejectSubmission()">${lang === 'ne' ? 'Reject गर्नुहोस्' : 'Reject'}</button>
+                <button class="btn btn-primary" onclick="approveSubmission()">✅ ${lang === 'ne' ? 'Approve + Backup + Add' : 'Approve + Backup + Add'}</button>
+              </div>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">Approve गर्दा पहिले automatic backup बन्छ, त्यसपछि data मुख्य database मा जोडिन्छ।</p>
+            </div>`;
+        } catch (err) {
+          showToast('Submission file पढ्न सकिएन: ' + err.message);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function rejectSubmission() {
+      pendingSubmission = null;
+      const box = document.getElementById('approvalPreview');
+      if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+      showToast(lang === 'ne' ? 'Submission reject भयो — database मा कुनै परिवर्तन भएन' : 'Submission rejected — database unchanged');
+    }
+
+    async function approveSubmission() {
+      if (!pendingSubmission || !isAdmin()) return;
+      const p = pendingSubmission;
+      const mem = Object.assign({}, p.member);
+      // App format (english keys) लाई website format मा बदल गर्ने
+      if (!mem['पूरा नाम'] && mem.name) {
+        mem['पूरा नाम'] = mem.name; mem.ID = p.mode === 'edit' ? p.targetId : '';
+        mem['सदस्य आईडी'] = mem.ID; mem['Parent ID'] = mem.parentId || '';
+        mem['बुबा/आमाको नाम'] = mem.parentName || ''; mem['लिङ्ग'] = mem.gender || 'पुरुष';
+        mem['जीवनसाथीको नाम'] = mem.spouse || ''; mem['जन्म वर्ष'] = mem.birthYear ? String(mem.birthYear) : '';
+        mem['अवस्था'] = mem.status || 'जीवित'; mem['ठेगाना'] = mem.address || ''; mem['कैफियत'] = mem.remarks || '';
+        mem['पुस्ता नं'] = mem.generation ? `पुस्ता ${numToNepali(mem.generation)}` : '';
+        if (mem.photoPath && !mem.photoUrl) mem.photoUrl = '';
+      }
+      const parent = members.find(x => x.ID === (mem['Parent ID'] || ''));
+      if (p.mode === 'edit') {
+        const idx = members.findIndex(x => x.ID === p.targetId);
+        if (idx < 0) { showToast('Target member भेटिएन: ' + p.targetId); return; }
+        mem.ID = p.targetId; mem['सदस्य आईडी'] = p.targetId;
+        if (!mem.photoUrl) mem.photoUrl = members[idx].photoUrl || '';
+        mem['Chart Node'] = `${mem['पूरा नाम']} (${p.targetId})`;
+        mem['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
+        if (parent) mem['बुबा/आमाको नाम'] = parent['पूरा नाम'];
+        members[idx] = mem;
+      } else {
+        const nid = generateNextMemberId();
+        mem.ID = nid; mem['सदस्य आईडी'] = nid;
+        if (!mem['पुस्ता नं'] || !nepaliToNum(mem['पुस्ता नं'])) {
+          mem['पुस्ता नं'] = `पुस्ता ${numToNepali(parent ? nepaliToNum(parent['पुस्ता नं']) + 1 : 1)}`;
+        }
+        mem['Chart Node'] = `${mem['पूरा नाम']} (${nid})`;
+        mem['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
+        if (parent) mem['बुबा/आमाको नाम'] = parent['पूरा नाम'];
+        members.push(mem);
+      }
+      const ok = await saveMembers((p.mode === 'edit' ? 'approve edit ' : 'approve addition ') + (mem.ID || p.tempId));
+      if (!ok) {
+        await initCloudData();
+        renderDashboard(); renderMembers(); renderTree();
+        return;
+      }
+      pendingSubmission = null;
+      const box = document.getElementById('approvalPreview');
+      if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+      renderDashboard();
+      renderMembers();
+      renderTree();
+      showToast(lang === 'ne' ? 'Approve भयो — backup सहित main database update भयो!' : 'Approved — main database updated with backup!');
     }
 
     function exportCSV() {
@@ -4874,9 +5259,12 @@ window.VANSAWALI_DATA = [
       showToast(lang==='ne'?'Google Sheets CSV डाउनलोड भयो!':'CSV Downloaded!');
     }
 
-    function resetMockupData() {
-      try { localStorage.removeItem('paudel_members_v1'); } catch (e) {}
-      members = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+    async function resetMockupData() {
+      if (!isAdmin()) { showToast(lang === 'ne' ? 'Admin login गर्नुहोस्' : 'Admin login required'); return; }
+      if (!confirm(lang === 'ne' ? 'मूल डेटा (182) मा reset गर्ने? Backup सहित save हुनेछ।' : 'Reset to original data (182)? A backup will be saved first.')) return;
+      members = JSON.parse(JSON.stringify(EMBEDDED_MEMBERS));
+      const ok = await saveMembers('reset to bundled data');
+      if (!ok) return;
       renderDashboard();
       renderMembers();
       renderTree();
@@ -4895,8 +5283,11 @@ window.VANSAWALI_DATA = [
     }
 
     // Init
-    if (lang === 'en') { lang = 'ne'; toggleLang(); }
-    else { renderDashboard(); renderMembers(); }
+    initCloudData().then(async () => {
+      if (lang === 'en') { lang = 'ne'; toggleLang(); }
+      else { renderDashboard(); renderMembers(); }
+      await validateAdminSession();
+    });
   </script>
 </body>
 </html>
